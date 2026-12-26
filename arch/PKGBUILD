@@ -2,7 +2,7 @@
 # Replaces the AUR "rkvm" package. Based on its PKGBUILD by Jan Trefil.
 pkgname=rkvm-nodelay
 pkgver=0.7.1
-pkgrel=1
+pkgrel=2
 pkgdesc="Virtual KVM switch for Linux machines (patched: TCP_NODELAY for smooth mouse movement)"
 arch=("x86_64")
 url="https://github.com/17122022117/rkvm"
@@ -26,6 +26,9 @@ prepare() {
 
 build() {
     cd rkvm
+    # Portable build: makepkg.conf may use "native", which crashes (SIGILL) on another PC's CPU.
+    export RUSTFLAGS="-C target-cpu=x86-64-v2"
+    export CFLAGS="-march=x86-64-v2 -O2 -pipe" CXXFLAGS="-march=x86-64-v2 -O2 -pipe"
     export RUSTUP_TOOLCHAIN=stable
     export CARGO_TARGET_DIR=target
     cargo build --frozen --release --all-features
