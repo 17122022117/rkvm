@@ -62,6 +62,10 @@ pub async fn run(
         tokio::select! {
             result = listener.accept() => {
                 let (stream, addr) = result.map_err(Error::Network)?;
+                // Send every mouse/keyboard event at once (disable Nagle), otherwise they arrive in bursts.
+                if let Err(err) = stream.set_nodelay(true) {
+                    tracing::warn!("Could not set TCP_NODELAY: {}", err);
+                }
                 let acceptor = acceptor.clone();
                 let password = password.to_owned();
 
