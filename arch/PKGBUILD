@@ -1,0 +1,42 @@
+# rkvm with TCP_NODELAY set on the server, so forwarded mouse movement isn't sent in bursts.
+# Replaces the AUR "rkvm" package. Based on its PKGBUILD by Jan Trefil.
+pkgname=rkvm-nodelay
+pkgver=0.7.1
+pkgrel=1
+pkgdesc="Virtual KVM switch for Linux machines (patched: TCP_NODELAY for smooth mouse movement)"
+arch=("x86_64")
+url="https://github.com/17122022117/rkvm"
+license=("MIT")
+depends=("libevdev>=1.9.0")
+makedepends=("cargo" "clang" "pkgconf" "git")
+optdepends=("openssl: certificate generation")
+provides=("rkvm=$pkgver")
+conflicts=("rkvm")
+_commit=cb85a6a9d8bd5ad4ac5b1b656e5c4ee8e1b2878f
+source=("rkvm::git+$url.git#commit=$_commit")
+sha256sums=("SKIP")
+# Disabled because of a bug in ring: https://github.com/briansmith/ring/issues/1444
+options=('!lto' '!debug')
+
+prepare() {
+    cd rkvm
+    export RUSTUP_TOOLCHAIN=stable
+    cargo fetch --locked --target "$CARCH-unknown-linux-gnu"
+}
+
+build() {
+    cd rkvm
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_TARGET_DIR=target
+    cargo build --frozen --release --all-features
+}
+
+package() {
+    cd rkvm
+    for bin in rkvm-server rkvm-client rkvm-certificate-gen; do
+        install -Dm755 "target/release/$bin" "$pkgdir/usr/bin/$bin"
+    done
+    install -Dm644 -t "$pkgdir/usr/lib/systemd/system" systemd/rkvm-server.service systemd/rkvm-client.service
+    install -Dm640 -t "$pkgdir/usr/share/rkvm/examples" example/server.toml example/client.toml
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
